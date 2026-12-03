@@ -1290,6 +1290,7 @@ class Component extends DCLogic {
         if (p.twOnly && this.currency !== 'TWD') return false;
         if (p.hkOnly && !hkR) return false;
         if (hkR && (p.id === 'padlet' || p.id === 'padlet_platinum')) return false;
+        if (hkR && /Kahoot/i.test(p.brand)) return false;
         if (info && info.mode && (hkR || this.currency === 'TWD' || p.pack || p.section === 'bundle') && !priced(p.id)
             && !(this.MIRROR_PRICE[p.id] && priced(this.MIRROR_PRICE[p.id]))
             && !((this.RESELLER_LLM[p.id] || this.CLASSPOINT_SINGLE[p.id]) && this.isResellerCode())) return false;
@@ -1306,6 +1307,7 @@ class Component extends DCLogic {
       if (p.twOnly && this.currency !== 'TWD') return false;
       if (p.hkOnly && !hk) return false;
       if (hk && (p.id === 'padlet' || p.id === 'padlet_platinum')) return false;
+      if (hk && /Kahoot/i.test(p.brand)) return false;
       const wwPack = /^ww_(std|pro)_(\d+)$/.exec(p.id);
       if (edu) {
         // 教育局專案價：WordWall 只開 50 套
@@ -1667,9 +1669,7 @@ class Component extends DCLogic {
       } else if (group === 'Influencer' && subtotal > 0) {
         discount = Math.min(subtotal, 300); appliedRule = zhT ? '專屬代碼優惠（現折 ' + this.fmt(discount) + '）' : 'Referral code discount (' + this.fmt(discount) + ' off)';
       } else if (group === 'Senco') {
-        appliedRule = (this.state.cart['kahoot'] || 0) >= 25
-          ? (zhT ? 'Senco-Masslink 大宗專案價（香港 Kahoot HK$900／套）' : 'Senco-Masslink volume price (Kahoot HK$900 per seat)')
-          : (zhT ? 'Senco-Masslink 專案價（香港 Kahoot HK$1,010／套）' : 'Senco-Masslink price (Kahoot HK$1,010 per seat)');
+        appliedRule = zhT ? 'Senco-Masslink 專案價' : 'Senco-Masslink pricing';
       } else if (group === 'EduFirst' || group === 'EduRenew') {
         appliedRule = group === 'EduFirst'
           ? (zhT ? '教育局首購專案價' : 'Education bureau first-purchase pricing')
@@ -1814,7 +1814,7 @@ class Component extends DCLogic {
     ['padlet-logo-3x.png', 36, 'Padlet', '', 'edu', 3.23],
     ['kami-logo-3x.png', 34, 'Kami', '', 'edu', 2.05],
     ['quizlet-logo-3x.png', 28, 'Quizlet', '', 'edu', 4.30],
-    ['gemini-logo-3x.png', 38, 'Gemini', 'o', 'llm', 2.69],
+    ['gemini-logo-3x.png', 38, 'Gemini', '', 'llm', 2.69],
     ['chatgpt-logo-3x.png', 32, 'ChatGPT', '', 'llm', 4.35],
     ['claude-logo-3x.png', 31, 'Claude', '', 'llm', 4.65]
   ];
