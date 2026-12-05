@@ -1774,11 +1774,23 @@ class Component extends DCLogic {
     });
   }
 
+  // 2026-12-05：品名已寫套數／組數，且等於這一列的數量（買一包）→ 不要再接「 x N」。
+  // 一次買兩包以上（例如「× 5 套」但數量是 10）仍接總套數。品名沒寫套數的（Edcafe、Kahoot）維持「 x N」。「× 3年」是年數，不是套數，仍要接。
+  orderItemName_(R) {
+    const name = String(R.name || '').trim();
+    const qty = R.qty;
+    const m = name.match(/[×x＊*]\s*(\d+)\s*套\s*$/i)
+      || name.match(/[（(]\s*(\d+)\s*組\s*[）)]\s*$/)
+      || name.match(/各\s*(\d+)\s*組\s*$/);
+    if (m && Number(m[1]) === Number(qty)) return name;
+    return name + ' x ' + qty;
+  }
+
   async submitOrder(orderId, tot) {
     const items = [];
     this.products().filter(p => (this.state.cart[p.id] || 0) > 0).forEach(p => {
       this.rowsOf(p, this.state.cart[p.id]).forEach(R => {
-        items.push({ name: R.name + ' x ' + R.qty, price: this.fmt(R.amount) });
+        items.push({ name: this.orderItemName_(R), price: this.fmt(R.amount) });
       });
     });
     const payload = {
