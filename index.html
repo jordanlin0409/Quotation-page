@@ -893,8 +893,8 @@ class Component extends DCLogic {
 
   // 視覺對齊：粗體大寫的字標（Kahoot / Wordwall / Quizlet）調小，
   // 小寫或細筆畫的字標（padlet / Gemini）調大，讓每張卡的 logo 看起來一樣重
-  LOGO_H = { 'edcafe-logo-3x.png': 22, 'kahoot-logo-3x.png': 26, 'wordwall-logo-3x.png': 19, 'padlet-logo-3x.png': 26, 'gemini-logo-3x.png': 26, 'quizlet-logo-3x.png': 18, 'classpoint-logo.svg': 21, 'kami-logo-3x.png': 25, 'chatgpt-logo-3x.png': 22, 'claude-logo-3x.png': 22 };
-  LOGO_AR = { 'edcafe-logo-3x.png': 4.36, 'kahoot-logo-3x.png': 2.90, 'wordwall-logo-3x.png': 5.95, 'padlet-logo-3x.png': 3.23, 'gemini-logo-3x.png': 2.69, 'quizlet-logo-3x.png': 4.30, 'classpoint-logo.svg': 4.85, 'kami-logo-3x.png': 2.05, 'chatgpt-logo-3x.png': 4.35, 'claude-logo-3x.png': 4.65 };
+  LOGO_H = { 'edcafe-logo-3x.png': 22, 'kahoot-logo-3x.png': 26, 'wordwall-logo-3x.png': 19, 'padlet-logo-3x.png': 26, 'gemini-logo-3x.png': 26, 'quizlet-logo-3x.png': 18, 'classpoint-logo.svg': 21, 'kami-logo-3x.png': 25, 'chatgpt-logo-3x.png': 22, 'claude-logo-3x.png': 22, 'grok-logo-3x.png': 22 };
+  LOGO_AR = { 'edcafe-logo-3x.png': 4.36, 'kahoot-logo-3x.png': 2.90, 'wordwall-logo-3x.png': 5.95, 'padlet-logo-3x.png': 3.23, 'gemini-logo-3x.png': 2.69, 'quizlet-logo-3x.png': 4.30, 'classpoint-logo.svg': 4.85, 'kami-logo-3x.png': 2.05, 'chatgpt-logo-3x.png': 4.35, 'claude-logo-3x.png': 4.65, 'grok-logo-3x.png': 2.58 };
 
   AGENTS = {
     A: ['勁園351#','麗文$581','台奇資訊3351','仕揚科技2850','國眾電腦%480','新叡文教-+12','校園文化8103','宥林數位4824','奧斯丁國際6850','旭恩科技5555','先志2258','葉興資訊6841','吉邦數位8750','開駿實業6971','智識家1573','優學網Gary','首羿國際6840','神奕教育5816','極電資訊8710','炳昌企業8842','泰溥科技9852','長峰資訊2616','宏寶6842','全華圖書3318','宏菖文教4317','潤采數位5988'],
@@ -1174,6 +1174,9 @@ class Component extends DCLogic {
       { id: 'claude_pro', brand: 'Claude', name: 'Claude Pro', price: 9900, category: 'other', section: 'llm', twOnly: true, origin: '美國', logos: ['claude-logo-3x.png'],
         desc: 'Anthropic Claude 進階版，適合長文閱讀、教材撰寫與課程設計。',
         features: ['Claude Pro 帳號 1 套／年'], details: ['Claude Pro 帳號 1 套／年'] },
+      { id: 'grok', brand: 'Grok', name: 'Grok', price: 14950, category: 'other', section: 'llm', twOnly: true, origin: '美國', logos: ['grok-logo-3x.png'],
+        desc: 'xAI Grok 進階版，適合教材生成與日常備課使用。',
+        features: ['Grok 帳號 1 套／年'], details: ['Grok 帳號 1 套／年'] },
       { id: 'gemini_personal', brand: 'Google', name: 'Google AI Pro', price: 8500, priceHKD: 2000, category: 'other', section: 'llm', origin: '美國', tierOrder: 1, tierLabel: '個人版', tierLabelEn: 'Personal', logos: ['gemini-logo-3x.png'],
         desc: 'Gemini AI Pro + NotebookLM AI Pro，可與 Edcafe 整合。',
         features: ['Gemini in Workspace', '進階文本生成', '提升教材產出與批改效率'],
@@ -1232,7 +1235,7 @@ class Component extends DCLogic {
         if (hkR && /Kahoot/i.test(p.brand)) return false;
         if (info && info.mode && (hkR || this.currency === 'TWD' || p.pack) && !priced(p.id)
             && !(this.MIRROR_PRICE[p.id] && priced(this.MIRROR_PRICE[p.id]))
-            && !((this.RESELLER_LLM[p.id] || this.CLASSPOINT_SINGLE[p.id]) && this.isResellerCode())) return false;
+            && !((this.RESELLER_LLM[p.id] || this.CLASSPOINT_SINGLE[p.id] || p.id === 'grok') && this.isResellerCode())) return false;
         return true;
       });
     }
@@ -1690,7 +1693,8 @@ class Component extends DCLogic {
     ['quizlet-logo-3x.png', 28, 'Quizlet', '', 'edu', 4.30],
     ['gemini-logo-3x.png', 38, 'Gemini', '', 'llm', 2.69],
     ['chatgpt-logo-3x.png', 32, 'ChatGPT', '', 'llm', 4.35],
-    ['claude-logo-3x.png', 31, 'Claude', '', 'llm', 4.65]
+    ['claude-logo-3x.png', 31, 'Claude', '', 'llm', 4.65],
+    ['grok-logo-3x.png', 32, 'Grok', '', 'llm', 2.58]
   ];
 
   COVER_TEXT = {
@@ -1699,7 +1703,7 @@ class Component extends DCLogic {
       h1: '經典人文教育', h1b: '每周提供免費研習，最優惠的價格',
       lead: '深耕教育三十年，以辦學者的視角協助學校導入 AI 教學。以最好的服務，提供一站式教育軟體採購；最優惠的價格，可匹配市場上任何價格，歡迎比價，買貴退差價。',
       cta1: '選擇地區，開始選購 ↓', cta2: 'LINE 洽詢', cta2Href: 'https://lin.ee/luo4Dgq',
-      stats: [['30+', '年辦學經驗'], ['10', '個代理品牌'], ['2', '項官方獨家代理'], ['5', '個服務地區']],
+      stats: [['30+', '年辦學經驗'], ['11', '個代理品牌'], ['2', '項官方獨家代理'], ['5', '個服務地區']],
       procTitle: '採購流程',
       steps: [
         ['選擇地區開始購買吧', '調整數量即可即時試算；輸入代理或推薦代碼可套用專屬價格。'],
@@ -1729,7 +1733,7 @@ class Component extends DCLogic {
       h1: 'Classic Humanities Education', h1b: 'Free workshops every week, the best prices',
       lead: "Thirty years in education, guiding schools into AI teaching from an operator's perspective. One-stop educational software with the best service and the most competitive pricing — we match any price on the market, price comparison welcome.",
       cta1: 'Choose your region ↓', cta2: 'WhatsApp us', cta2Href: 'https://api.whatsapp.com/message/OOAOI3R5DAQVJ1?autoload=1&app_absent=0',
-      stats: [['30+', 'years running schools'], ['10', 'software brands'], ['2', 'exclusive distributorships'], ['5', 'regions served']],
+      stats: [['30+', 'years running schools'], ['11', 'software brands'], ['2', 'exclusive distributorships'], ['5', 'regions served']],
       procTitle: 'How to order',
       steps: [
         ['Choose plan', 'Adjust quantities to build your quote. Enter a referral or reseller code to apply your pricing.'],
@@ -1820,7 +1824,7 @@ class Component extends DCLogic {
 
     const groupTitles = !this.zh
       ? { edcafe: 'Exclusive distributor — Edcafe AI & ClassPoint', official: 'Authorised distributor — EdTech software', llm: 'LLM reseller' }
-      : { edcafe: '獨家代理　Edcafe AI　ClassPoint', official: '官方授權代理　教育科技軟體', llm: '大語言模型經銷商　ChatGPT ／ Claude ／ Gemini' };
+      : { edcafe: '獨家代理　Edcafe AI　ClassPoint', official: '官方授權代理　教育科技軟體', llm: '大語言模型經銷商　ChatGPT ／ Claude ／ Grok ／ Gemini' };
 
     const brandRank = p => (/Kahoot/.test(p.brand) ? 1 : /Wordwall/.test(p.brand) ? 2 : 0);
     const groups = ['edcafe', 'official', 'llm'].map(key => ({
