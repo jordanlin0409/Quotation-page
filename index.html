@@ -861,13 +861,7 @@ class Component extends DCLogic {
     { key: 'cp_prem_campus', test: id => id === 'cp_premium' || /^cp_prem_campus_/.test(id), name: () => this.zh ? 'ClassPoint 進階版' : 'ClassPoint Pro' },
     { key: 'quizlet', test: id => /^quizlet_\d+$/.test(id), name: () => this.zh ? 'Quizlet 教育版' : 'Quizlet for Education' },
     { key: 'padlet_plan', test: id => id === 'padlet_platinum' || id === 'padlet', plan: true,
-      name: () => 'Padlet' },
-    { key: 'bundle_ke', test: id => /^bundle_ke_/.test(id), bundle: true,
-      name: () => this.zh ? 'Kahoot + Edcafe AI Pro 校園版' : 'Kahoot + Edcafe AI Pro' },
-    { key: 'combo_ew', test: id => /^combo_ew_/.test(id), bundle: true,
-      name: () => this.zh ? 'Edcafe AI Pro + WordWall 專業版' : 'Edcafe AI Pro + WordWall Pro' },
-    { key: 'combo_kw', test: id => /^combo_kw_/.test(id), bundle: true,
-      name: () => this.zh ? 'Kahoot EDU + WordWall 專業版' : 'Kahoot EDU + WordWall Pro' }
+      name: () => 'Padlet' }
   ];
 
   collapseTiers(list) {
@@ -883,19 +877,15 @@ class Component extends DCLogic {
         id: m.id, seats: seats(m.id), order: m.tierOrder || 0,
         label: rule.plan
           ? (this.zh ? m.tierLabel : (m.tierLabelEn || m.tierLabel))
-          : rule.bundle
-          ? (this.zh ? '各 ' + seats(m.id) + ' 組' : seats(m.id) + ' each')
           : (this.zh ? seats(m.id) + ' 套' : seats(m.id) + (seats(m.id) === 1 ? ' seat' : ' seats')),
         qty: this.state.cart[m.id] || 0
       })).sort((a, b) => a.order - b.order || a.seats - b.seats);
       const activeId = (this.state.tier || {})[rule.key];
       const active = members.find(m => m.id === activeId) || members.find(m => m.id === opts[0].id);
       const act = opts.find(o => o.id === active.id);
-      out.push({ ...active, name: rule.name(), tierKey: rule.key, tierOptions: opts, bundleTier: !!rule.bundle,
+      out.push({ ...active, name: rule.name(), tierKey: rule.key, tierOptions: opts,
         seatNote: act ? (rule.plan
           ? (this.zh ? '　·　' + act.label : '  ·  ' + act.label)
-          : rule.bundle
-          ? (this.zh ? '　·　各 ' + act.seats + ' 組' : '  ·  ' + act.seats + ' each')
           : (this.zh ? '　·　' + act.seats + ' 套' : '  ·  ' + act.seats + ' seats')) : '' });
     });
     return out;
@@ -1045,15 +1035,6 @@ class Component extends DCLogic {
     cp_prem_campus_100: { name: 'ClassPoint Pro Campus (100 seats)', badge: 'Campus plan', origin: 'Singapore / exclusive distributor',
       features: ['100 ClassPoint Pro accounts', 'AI quiz generation'],
       details: ['100 ClassPoint Pro accounts', 'AI quiz generation', 'Admin console'] },
-    bundle_ke_10: { name: 'Kahoot + Edcafe AI Pro Campus · 10 each', origin: 'Norway / Singapore',
-      features: ['Kahoot × 10', 'Edcafe AI Pro Campus × 10'],
-      details: ['Kahoot × 10', 'Edcafe AI Pro Campus × 10', 'Admin console'] },
-    bundle_ke_20: { name: 'Kahoot + Edcafe AI Pro Campus · 20 each', origin: 'Norway / Singapore',
-      features: ['Kahoot × 20', 'Edcafe AI Pro Campus × 20'],
-      details: ['Kahoot × 20', 'Edcafe AI Pro Campus × 20', 'Admin console', 'Online training 2 hrs'] },
-    bundle_ke_50: { name: 'Kahoot + Edcafe AI Pro Campus · 50 each', origin: 'Norway / Singapore',
-      features: ['Kahoot × 50', 'Edcafe AI Pro Campus × 50'],
-      details: ['Kahoot × 50', 'Edcafe AI Pro Campus × 50', 'Online training 2 hrs × 2 sessions'] },
     kahoot: { name: 'Kahoot EDU Standard (teacher)', origin: 'Norway',
       desc: 'The most popular game-based learning platform, live on any device.',
       features: ['AI Kahoot! Generator', 'Import Google / Microsoft Slides'],
@@ -1088,23 +1069,7 @@ class Component extends DCLogic {
     ww_pro_50: { name: 'WordWall Pro × 50', origin: 'United Kingdom', features: ['50 WordWall Pro seats', '22 premium templates'], details: ['50 WordWall Pro accounts', '22 premium templates', 'Print activities and AI generator'] },
     kahoot_5: { name: 'Kahoot EDU Standard × 5', origin: 'Norway', features: ['5 Kahoot EDU Standard seats', '100 student passes'], details: ['5 Kahoot EDU Standard accounts', 'AI Kahoot! Generator', '100 student passes'] },
     kahoot_10: { name: 'Kahoot EDU Standard × 10', origin: 'Norway', features: ['10 Kahoot EDU Standard seats', '100 student passes'], details: ['10 Kahoot EDU Standard accounts', 'AI Kahoot! Generator', '100 student passes'] },
-    kahoot_20: { name: 'Kahoot EDU Standard × 20', origin: 'Norway', features: ['20 Kahoot EDU Standard seats', '100 student passes'], details: ['20 Kahoot EDU Standard accounts', 'AI Kahoot! Generator', '100 student passes'] },
-    combo_ew_10: { name: 'Edcafe AI Pro + WordWall Pro · 10 each', origin: 'Singapore / United Kingdom',
-      desc: 'AI teaching platform paired with interactive games and quizzes.',
-      features: ['Edcafe AI Pro × 10', 'WordWall Pro × 10'],
-      details: ['Edcafe AI Pro × 10 (1,000 AI generations per month)', 'WordWall Pro × 10 (22 premium templates)', 'Admin console'] },
-    combo_ew_20: { name: 'Edcafe AI Pro + WordWall Pro · 20 each', origin: 'Singapore / United Kingdom',
-      desc: 'For whole-school rollouts — AI teaching and interactive quizzes together.',
-      features: ['Edcafe AI Pro × 20', 'WordWall Pro × 20'],
-      details: ['Edcafe AI Pro × 20 (1,000 AI generations per month)', 'WordWall Pro × 20 (22 premium templates)', 'Admin console'] },
-    combo_kw_10: { name: 'Kahoot EDU + WordWall Pro · 10 each', origin: 'Norway / United Kingdom',
-      desc: 'Game-based learning paired with interactive quizzes.',
-      features: ['Kahoot EDU Standard × 10', 'WordWall Pro × 10'],
-      details: ['Kahoot EDU Standard × 10 (100 student passes)', 'WordWall Pro × 10 (22 premium templates)', 'Admin console'] },
-    combo_kw_20: { name: 'Kahoot EDU + WordWall Pro · 20 each', origin: 'Norway / United Kingdom',
-      desc: 'Classroom interaction and practice at whole-school scale.',
-      features: ['Kahoot EDU Standard × 20', 'WordWall Pro × 20'],
-      details: ['Kahoot EDU Standard × 20 (100 student passes)', 'WordWall Pro × 20 (22 premium templates)', 'Admin console'] }
+    kahoot_20: { name: 'Kahoot EDU Standard × 20', origin: 'Norway', features: ['20 Kahoot EDU Standard seats', '100 student passes'], details: ['20 Kahoot EDU Standard accounts', 'AI Kahoot! Generator', '100 student passes'] }
   };
 
   allProducts() {
@@ -1168,12 +1133,6 @@ class Component extends DCLogic {
         desc: '', features: ['50 組 ClassPoint 進階版帳號', '進階互動題型與 AI 測驗生成', '後台帳號管理功能'] },
       { id: 'cp_prem_campus_100', brand: 'ClassPoint', name: 'ClassPoint 進階版校園版（100 組）', price: 0, priceHKD: 124900, category: 'classpoint_campus', section: 'edcafe', standalone: true, pack: true, hkOnly: true, origin: cpOrigin, badge: '校園方案', logos: ['classpoint-logo.svg'],
         desc: '', features: ['100 組 ClassPoint 進階版帳號', '進階互動題型與 AI 測驗生成', '後台帳號管理功能'] },
-      { id: 'bundle_ke_10', brand: 'Kahoot! + Edcafe AI', name: 'Kahoot + Edcafe AI Pro 校園版 各 10 組', price: 75900, priceHKD: 19450, category: 'bundle', section: 'bundle', standalone: true, origin, logos: ['kahoot-logo-3x.png', 'edcafe-logo-3x.png'],
-        desc: '', features: ['Kahoot 10 組', 'Edcafe AI Pro 校園版 10 組', '後台帳號管理功能'] },
-      { id: 'bundle_ke_20', brand: 'Kahoot! + Edcafe AI', name: 'Kahoot + Edcafe AI Pro 校園版 各 20 組', price: 149990, priceHKD: 36500, category: 'bundle', section: 'bundle', standalone: true, origin, logos: ['kahoot-logo-3x.png', 'edcafe-logo-3x.png'],
-        desc: '', features: ['Kahoot 20 組', 'Edcafe AI Pro 校園版 20 組', hk ? '線上研習 2 HR' : '實體研習 2 HR'] },
-      { id: 'bundle_ke_50', brand: 'Kahoot! + Edcafe AI', name: 'Kahoot + Edcafe AI Pro 校園版 各 50 組', price: 79950, priceHKD: 89990, category: 'bundle', section: 'bundle', standalone: true, hkOnly: true, origin, logos: ['kahoot-logo-3x.png', 'edcafe-logo-3x.png'],
-        desc: '', features: ['Kahoot 50 組', 'Edcafe AI Pro 校園版 50 組', '線上研習 2 HR ×2 場'] },
       { id: 'kahoot', brand: 'Kahoot!', name: 'Kahoot EDU Standard 教師版', price: 4500, priceHKD: 1400, category: 'other', section: 'official', origin: '挪威', logos: ['kahoot-logo-3x.png'],
         desc: '全球最受歡迎的遊戲化學習平台，支援即時互動與多載具。',
         features: ['AI Kahoot! Generator', '匯入 Google／Microsoft Slides', '100 位學生 pass'],
@@ -1246,34 +1205,14 @@ class Component extends DCLogic {
       { id: 'kahoot_10', brand: 'Kahoot!', name: 'Kahoot EDU Standard × 10 套', price: 0, priceHKD: 12500, category: 'other', section: 'official', standalone: true, pack: true, hkOnly: true, origin: '挪威', logos: ['kahoot-logo-3x.png'],
         desc: '', features: ['Kahoot EDU Standard 10 套', '100 位學生 pass'], details: ['Kahoot EDU Standard 帳號 10 套', 'AI Kahoot! Generator', '100 位學生 pass'] },
       { id: 'kahoot_20', brand: 'Kahoot!', name: 'Kahoot EDU Standard × 20 套', price: 0, priceHKD: 22500, category: 'other', section: 'official', standalone: true, pack: true, hkOnly: true, origin: '挪威', logos: ['kahoot-logo-3x.png'],
-        desc: '', features: ['Kahoot EDU Standard 20 套', '100 位學生 pass'], details: ['Kahoot EDU Standard 帳號 20 套', 'AI Kahoot! Generator', '100 位學生 pass'] },
-      { id: 'combo_ew_10', brand: 'Edcafe AI + Wordwall', name: 'Edcafe AI Pro + WordWall 專業版 各 10 組', price: 46900, priceHKD: 11100, category: 'other', section: 'bundle', standalone: true,
-        origin: '新加坡 / 英國', logos: ['edcafe-logo-3x.png', 'wordwall-logo-3x.png'],
-        desc: 'AI 教學平台搭配互動遊戲與測驗，一套搭完課前製課與課堂練習。',
-        features: ['Edcafe AI Pro 10 組', 'WordWall 專業版 10 組'],
-        details: ['Edcafe AI Pro 10 組（每月 1000 次 AI 生成）', 'WordWall 專業版 10 組（22 種專業範本）', '後台帳號管理功能'] },
-      { id: 'combo_ew_20', brand: 'Edcafe AI + Wordwall', name: 'Edcafe AI Pro + WordWall 專業版 各 20 組', price: 86900, priceHKD: 20500, category: 'other', section: 'bundle', standalone: true,
-        origin: '新加坡 / 英國', logos: ['edcafe-logo-3x.png', 'wordwall-logo-3x.png'],
-        desc: '適合全校導入，AI 教學與互動測驗一次到位。',
-        features: ['Edcafe AI Pro 20 組', 'WordWall 專業版 20 組'],
-        details: ['Edcafe AI Pro 20 組（每月 1000 次 AI 生成）', 'WordWall 專業版 20 組（22 種專業範本）', '後台帳號管理功能'] },
-      { id: 'combo_kw_10', brand: 'Kahoot! + Wordwall', name: 'Kahoot EDU + WordWall 專業版 各 10 組', price: 58500, priceHKD: 15900, category: 'other', section: 'bundle', standalone: true,
-        origin: '挪威 / 英國', logos: ['kahoot-logo-3x.png', 'wordwall-logo-3x.png'],
-        desc: '遊戲化學習搭配互動測驗，課堂互動與練習一次到位。',
-        features: ['Kahoot EDU Standard 10 組', 'WordWall 專業版 10 組'],
-        details: ['Kahoot EDU Standard 10 組（100 位學生 pass）', 'WordWall 專業版 10 組（22 種專業範本）', '後台帳號管理功能'] },
-      { id: 'combo_kw_20', brand: 'Kahoot! + Wordwall', name: 'Kahoot EDU + WordWall 專業版 各 20 組', price: 109900, priceHKD: 27490, category: 'other', section: 'bundle', standalone: true,
-        origin: '挪威 / 英國', logos: ['kahoot-logo-3x.png', 'wordwall-logo-3x.png'],
-        desc: '全校規模的課堂互動與練習方案。',
-        features: ['Kahoot EDU Standard 20 組', 'WordWall 專業版 20 組'],
-        details: ['Kahoot EDU Standard 20 組（100 位學生 pass）', 'WordWall 專業版 20 組（22 種專業範本）', '後台帳號管理功能'] }
+        desc: '', features: ['Kahoot EDU Standard 20 套', '100 位學生 pass'], details: ['Kahoot EDU Standard 帳號 20 套', 'AI Kahoot! Generator', '100 位學生 pass'] }
     ];
     if (this.zh) return this.applyRemoteProducts(list);
     return this.applyRemoteProducts(list.map(p => ({ ...p, ...(this.EN_TEXT[p.id] || {}) })));
   }
 
   products() {
-    // Sheet 模式：沒有群組——每個代碼獨立。量販包/組合包只顯示「這家有填價」的；
+    // Sheet 模式：沒有群組——每個代碼獨立。量販包只顯示「這家有填價」的；
     // 香港／台灣輸入經銷代碼後，所有商品都只顯示該經銷商有填當地價格的項目。
     // 一般客人（沒輸入代碼）看到全部。
     const R = this.remotePricing();
@@ -1291,7 +1230,7 @@ class Component extends DCLogic {
         if (p.hkOnly && !hkR) return false;
         if (hkR && (p.id === 'padlet' || p.id === 'padlet_platinum')) return false;
         if (hkR && /Kahoot/i.test(p.brand)) return false;
-        if (info && info.mode && (hkR || this.currency === 'TWD' || p.pack || p.section === 'bundle') && !priced(p.id)
+        if (info && info.mode && (hkR || this.currency === 'TWD' || p.pack) && !priced(p.id)
             && !(this.MIRROR_PRICE[p.id] && priced(this.MIRROR_PRICE[p.id]))
             && !((this.RESELLER_LLM[p.id] || this.CLASSPOINT_SINGLE[p.id]) && this.isResellerCode())) return false;
         return true;
@@ -1314,7 +1253,7 @@ class Component extends DCLogic {
         if (p.id === 'wordwall_std' || p.id === 'wordwall_pro') return false;
         if (wwPack) return is50(p.id);
       }
-      if (lock && (p.pack || p.section === 'bundle') && !(wwPack && wwTier)) return false;
+      if (lock && p.pack && !(wwPack && wwTier)) return false;
       return true;
     });
     if (!edu) return out;
@@ -1516,7 +1455,7 @@ class Component extends DCLogic {
   // ===== pack-unit-split 2026-09-03：多套包在報價單上拆成「每套單價 × 總套數」 =====
   // 例：Edcafe AI Premium 校園版（25 組）149,990 → 單價 5,999 × 數量 25 = 149,975。
   // 單價一律無條件捨去成整數，金額＝單價×總套數，所以報價單上加減永遠對得起來、也不會有小數點。
-  // 套數從商品 id 結尾的數字判斷（ww_pro_10、combo_ew_10、quizlet_40…），沒有結尾數字的就是單套商品。
+  // 套數從商品 id 結尾的數字判斷（ww_pro_10、quizlet_40…），沒有結尾數字的就是單套商品。
   // 只有台灣區（TWD）拆單價；香港與海外維持原本「整包價 × 份數」的寫法與金額
   seatsOf(p) {
     if (!this.zh) return 1;
@@ -1538,94 +1477,18 @@ class Component extends DCLogic {
   }
 
 
-  // ===== bundle-split 2026-09-23：組合包在報價單／採購明細上拆成「每個軟體各一列」 =====
-  // 例：Kahoot + Edcafe AI Pro 各 10 組 75,900 → Kahoot 4,378 × 10 ＋ Edcafe AI Pro 3,211 × 10。
-  // 分攤依據＝各軟體「原價」的比例（不吃經銷折扣，比例才穩定）；單價一律無條件捨去成整數，
-  // 捨去後剩的零頭再以「一套的錢」為單位補回去，所以各列相加＝小計，畫面上不會有小數點。
-  // 台灣區數量欄寫總套數（10）；香港／英文版沿用「份數」，套數寫在品名裡。
-  BUNDLE_PARTS = {
-    bundle_ke_10: [['kahoot', 10], ['edcafe_pro', 10, 'campus']],
-    bundle_ke_20: [['kahoot', 20], ['edcafe_pro', 20, 'campus']],
-    bundle_ke_50: [['kahoot', 50], ['edcafe_pro', 50, 'campus']],
-    combo_ew_10: [['edcafe_pro', 10], ['wordwall_pro', 10]],
-    combo_ew_20: [['edcafe_pro', 20], ['wordwall_pro', 20]],
-    combo_kw_10: [['kahoot', 10], ['wordwall_pro', 10]],
-    combo_kw_20: [['kahoot', 20], ['wordwall_pro', 20]]
-  };
-
-  PART_NAMES = {
-    kahoot: { zh: 'Kahoot EDU Standard 教師版', en: 'Kahoot EDU Standard' },
-    edcafe_pro: { zh: 'Edcafe AI Pro', en: 'Edcafe AI Pro' },
-    'edcafe_pro|campus': { zh: 'Edcafe AI Pro 校園版', en: 'Edcafe AI Pro Campus' },
-    wordwall_pro: { zh: 'WordWall 專業版', en: 'WordWall Pro' }
-  };
-
-  // 分攤用的基準＝該軟體單套「原價」（不套用任何經銷／專案折扣，比例才不會跟著代碼跳動）
-  basePriceOf(id) {
-    const c = this.allProducts().find(x => x.id === id);
-    if (!c) return 0;
-    if (this.currency === 'HKD') return c.priceHKD || Math.round(c.price * 0.25);
-    return c.price;
-  }
-
-  // 同一個軟體可能同時出現在兩個組合包裡（例：Kahoot 在 ke 與 kw 都有），
-  // 所以品名要把「來自哪個組合包」寫出來，客戶才分得清楚
-  partNameOf(part, seats, bundle) {
-    const key = part[2] ? part[0] + '|' + part[2] : part[0];
-    const n = this.PART_NAMES[key] || { zh: part[0], en: part[0] };
-    const tag = (bundle.brand || '').replace(/!/g, '');
-    return this.zh
-      ? n.zh + '（' + tag + ' 組合包）'
-      : n.en + ' x ' + seats + ' (' + tag + ' bundle)';
-  }
-
-  // 報價單／採購明細的列：組合包回傳多列，其餘商品維持一列。
-  // unit＝單價、qty＝數量、amount＝金額；packUnit／packQty 給右側明細的「整包價 × 份數」用
+  // 報價單／採購明細的列。unit＝單價、qty＝數量、amount＝金額；packUnit／packQty 給右側明細的「整包價 × 份數」用
   rowsOf(p, qty) {
     const L = this.lineOf(p, qty);
-    // 內部業務代碼（Remi／Jordan）：有填自訂品名 → 整個商品用自訂名稱寫成一列
-    //（組合包也不再拆列，金額＝原本各列相加，所以小計完全不變）
+    // 內部業務代碼（Remi／Jordan）：有填自訂品名 → 用自訂名稱寫成一列
     if (this.customPriceMode()) {
       const cn = String((this.state.customName || {})[p.id] || '').trim();
       if (cn) return [{ name: cn, unit: L.unit, qty: L.qty, amount: L.amount, packUnit: L.packPrice, packQty: qty }];
     }
-    const parts = this.BUNDLE_PARTS[p.id];
-    if (!parts || !qty) {
-      return [{ name: p.name, unit: L.unit, qty: L.qty, amount: L.amount, packUnit: L.packPrice, packQty: qty }];
-    }
-    const total = L.amount;
-    const ws = parts.map(pt => this.basePriceOf(pt[0]) * pt[1]);
-    const W = ws.reduce((a, b) => a + b, 0) || 1;
-    const rows = parts.map((pt, i) => {
-      const seats = this.zh ? pt[1] : 1;
-      const rowQty = seats * qty;
-      const alloc = total * ws[i] / W;
-      const unit = Math.max(0, Math.floor(alloc / rowQty));
-      return { name: this.partNameOf(pt, pt[1], p), unit, qty: rowQty, amount: unit * rowQty,
-               packUnit: unit * seats, packQty: qty, _loss: alloc - unit * rowQty };
-    });
-    // 捨去後剩下的零頭：只能以「一套的錢」為單位補，單價才會是整數、每一列才除得進去
-    //（學校要把每項單價填進政府表單，所以絕不允許單價 × 數量 ≠ 金額）
-    const bump = i => {
-      const r = rows[i];
-      r.unit += 1; r.amount += r.qty; r.packUnit = r.unit * (this.zh ? parts[i][1] : 1);
-    };
-    let left = total - rows.reduce((s, r) => s + r.amount, 0);
-    // 先從「被捨掉最多」的那一列開始補，補到補不動為止
-    rows.map((r, i) => i).sort((a, b) => rows[b]._loss - rows[a]._loss).forEach(i => {
-      if (rows[i].qty > 0 && left >= rows[i].qty) { bump(i); left -= rows[i].qty; }
-    });
-    // 還有剩（補不滿一套）→ 取離原價最近的那一邊：往下就是少 left，往上就是多 (該列套數 − left)
-    if (left > 0) {
-      let best = -1;
-      rows.forEach((r, i) => { if (r.qty > 0 && (best < 0 || r.qty < rows[best].qty)) best = i; });
-      if (best >= 0 && rows[best].qty - left < left) bump(best);
-    }
-    rows.forEach(r => { delete r._loss; });
-    return rows;
+    return [{ name: p.name, unit: L.unit, qty: L.qty, amount: L.amount, packUnit: L.packPrice, packQty: qty }];
   }
 
-  // 這個商品真正計入小計的金額（組合包＝拆開後各列相加，報價單加總才對得起來）
+  // 這個商品真正計入小計的金額
   amountOf(p, qty) {
     return this.rowsOf(p, qty).reduce((s, r) => s + r.amount, 0);
   }
@@ -1780,8 +1643,7 @@ class Component extends DCLogic {
     const name = String(R.name || '').trim();
     const qty = R.qty;
     const m = name.match(/[×x＊*]\s*(\d+)\s*套\s*$/i)
-      || name.match(/[（(]\s*(\d+)\s*組\s*[）)]\s*$/)
-      || name.match(/各\s*(\d+)\s*組\s*$/);
+      || name.match(/[（(]\s*(\d+)\s*組\s*[）)]\s*$/);
     if (m && Number(m[1]) === Number(qty)) return name;
     return name + ' x ' + qty;
   }
@@ -1957,11 +1819,11 @@ class Component extends DCLogic {
     const zh = this.zh;
 
     const groupTitles = !this.zh
-      ? { edcafe: 'Exclusive distributor — Edcafe AI & ClassPoint', official: 'Authorised distributor — EdTech software', llm: 'LLM reseller', bundle: 'Bundles — mix brands and save more' }
-      : { edcafe: '獨家代理　Edcafe AI　ClassPoint', official: '官方授權代理　教育科技軟體', llm: '大語言模型經銷商　ChatGPT ／ Claude ／ Gemini', bundle: '組合包　跨品牌搭配最優惠' };
+      ? { edcafe: 'Exclusive distributor — Edcafe AI & ClassPoint', official: 'Authorised distributor — EdTech software', llm: 'LLM reseller' }
+      : { edcafe: '獨家代理　Edcafe AI　ClassPoint', official: '官方授權代理　教育科技軟體', llm: '大語言模型經銷商　ChatGPT ／ Claude ／ Gemini' };
 
     const brandRank = p => (/Kahoot/.test(p.brand) ? 1 : /Wordwall/.test(p.brand) ? 2 : 0);
-    const groups = ['edcafe', 'official', 'llm', 'bundle'].map(key => ({
+    const groups = ['edcafe', 'official', 'llm'].map(key => ({
       title: groupTitles[key],
       items: this.collapseTiers(this.products().filter(p => p.section === key))
         .map(p => {
@@ -1979,8 +1841,6 @@ class Component extends DCLogic {
         const cardQty = qty || minQ;
         const cardPrice = p.displayCartTotal
           ? this.priceOf(p, cardQty) * cardQty
-          : this.BUNDLE_PARTS[p.id]
-          ? this.amountOf(p, cardQty) / cardQty
           : this.lineOf(p, cardQty).packPrice;
         const editPrice = this.customPriceMode();
         const customRaw = (st.customPrice || {})[p.id];
@@ -2019,9 +1879,7 @@ class Component extends DCLogic {
             textTransform: 'uppercase', flex: 'none'
           },
           hasTiers: (p.tierOptions || []).length > 1,
-          tierTitle: p.bundleTier
-            ? (zh ? '選擇組數' : 'Choose pack size')
-            : (zh ? '選擇套數' : 'Choose seats'),
+          tierTitle: zh ? '選擇套數' : 'Choose seats',
           tiers: (p.tierOptions || []).map(o => ({
             // 已經買了的級距直接把數量寫在按鈕上，切到別的級距也看得見
             label: o.qty > 0 ? o.label + ' ×' + o.qty : o.label,
