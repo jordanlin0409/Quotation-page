@@ -719,12 +719,23 @@
     </section>
   </sc-if>
 
+  <sc-if value="{{ lqPending }}" hint-placeholder-val="{{ false }}">
+    <div style="max-width: 900px; margin: 0 auto; padding: 80px 40px; text-align: center; font-size: 16px; line-height: 1.8;">{{ lqPendingText }}</div>
+  </sc-if>
+
   <sc-if value="{{ atQuote }}" hint-placeholder-val="{{ false }}">
     <div>
       <div class="no-print m-qtool" style="max-width: 900px; margin: 0 auto; padding: 32px 40px 20px; display: flex; align-items: center; gap: 12px;">
+        <sc-if value="{{ notLinked }}" hint-placeholder-val="{{ true }}">
         <button class="btn btn-secondary" onClick="{{ goForm }}" style="padding: 11px 16px; font-size: 14.5px;">{{ t.backEdit }}</button>
+        </sc-if>
         <button class="btn btn-secondary" onClick="{{ printQuote }}" style="padding: 11px 16px; font-size: 14.5px;">{{ t.downloadPdf }}</button>
+        <sc-if value="{{ notLinked }}" hint-placeholder-val="{{ true }}">
         <button class="btn" onClick="{{ confirmOrder }}" disabled="{{ submitting }}" style="{{ confirmBtnStyle }}">{{ confirmLabel }}</button>
+        </sc-if>
+        <sc-if value="{{ linkedSigned }}" hint-placeholder-val="{{ false }}">
+          <span style="font-size: 14.5px; font-weight: 900; color: #1a7f37;">✓ 已線上簽回</span>
+        </sc-if>
       </div>
 
       <div class="m-qwrap" style="max-width: 900px; margin: 0 auto 90px; padding: 0 40px;">
@@ -816,8 +827,37 @@
             </div>
             <div>
               <div style="font-size: 11.5px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--color-neutral-700); margin-bottom: 10px;">{{ t.signature }}</div>
+              <sc-if value="{{ notLinked }}" hint-placeholder-val="{{ true }}">
               <div style="border: 2px solid var(--color-divider); height: 120px;"></div>
               <div style="font-size: 13px; color: var(--color-neutral-800); margin-top: 8px; line-height: 1.6;">{{ t.signNote }}</div>
+              </sc-if>
+              <sc-if value="{{ linkedUnsigned }}" hint-placeholder-val="{{ false }}">
+                <div style="position: relative; border: 2px dashed #b08a3e; height: 150px; background: #fffdf8;">
+                  <canvas id="lq-sign-pad" style="width: 100%; height: 100%; display: block; touch-action: none; cursor: crosshair;"></canvas>
+                  <div class="no-print" style="position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); text-align: center; font-size: 13px; color: #aaa; pointer-events: none;">{{ lqPadHint }}</div>
+                </div>
+                <div class="no-print" style="display: flex; gap: 8px; align-items: center; margin-top: 10px;">
+                  <input id="lq-sign-name" class="input" placeholder="簽名者姓名" value="{{ lqName }}" onInput="{{ lqSetName }}" style="flex: 1; min-height: 40px; font-size: 14px;">
+                  <button class="btn btn-secondary" onClick="{{ lqClear }}" style="padding: 9px 12px; font-size: 13.5px;">清除</button>
+                </div>
+                <button class="btn no-print" onClick="{{ lqSubmit }}" disabled="{{ lqBusy }}" style="margin-top: 10px; width: 100%; padding: 12px 16px; font-size: 15.5px; background: #101010; color: #fff; border: 0;">{{ lqSubmitLabel }}</button>
+                <div style="font-size: 13px; color: var(--color-neutral-800); margin-top: 8px; line-height: 1.6;">可直接在上方簽名後按「確認簽回」；也可以按「下載 PDF」印出來簽名或用印後，拍照或傳 PDF 回 LINE 給我們。</div>
+                <sc-if value="{{ lqError }}" hint-placeholder-val="{{ false }}">
+                  <div class="no-print" style="font-size: 13.5px; color: #c8102e; margin-top: 6px; font-weight: 700;">{{ lqError }}</div>
+                </sc-if>
+              </sc-if>
+              <sc-if value="{{ linkedSigned }}" hint-placeholder-val="{{ false }}">
+                <div style="border: 2px solid var(--color-divider); height: 150px; display: flex; align-items: center; justify-content: center; background: #fff;">
+                  <sc-if value="{{ lqSignedImg }}" hint-placeholder-val="{{ false }}">
+                    <img src="{{ lqSignedImg }}" alt="簽名" style="max-width: 100%; max-height: 146px;">
+                  </sc-if>
+                  <sc-if value="{{ lqSignedNoImg }}" hint-placeholder-val="{{ false }}">
+                    <span style="font-size: 15px; font-weight: 900; color: #1a7f37;">✓ 已簽回</span>
+                  </sc-if>
+                </div>
+                <div style="font-size: 13px; color: var(--color-neutral-800); margin-top: 8px; line-height: 1.6;">{{ lqSignedLine }}</div>
+                <div class="no-print" style="margin-top: 10px; padding: 12px 14px; background: #eef8f0; border: 2px solid #1a7f37; font-size: 15.5px; font-weight: 900; color: #1a7f37;">好，那我們盡快協助您開通授權</div>
+              </sc-if>
             </div>
           </div>
         </div>
@@ -852,8 +892,110 @@ class Component extends DCLogic {
   state = {
     step: 0, region: '', referral: '', showConfirm: false, flipped: {}, tier: {},
     cart: {}, customPrice: {}, customName: {}, introLang: (() => { try { const s = localStorage.getItem('chq_lang'); if (s === 'zh' || s === 'en') return s; return /^zh/i.test(navigator.language || '') ? 'zh' : 'en'; } catch (e) { return 'zh'; } })(),
-    form: { name: '', email: '', title: '', taxId: '', date: new Date().toISOString().split('T')[0], note: '' }
+    form: { name: '', email: '', title: '', taxId: '', date: new Date().toISOString().split('T')[0], note: '' },
+    lqCode: (() => { try { return (new URLSearchParams(location.search).get('q') || '').trim(); } catch (e) { return ''; } })(),
+    lqStatus: 'idle', lq: null, lqName: '', lqBusy: false, lqError: '', lqDrawn: false
   };
+
+  // ===== 2026-12-23 LINE 報價單線上簽名：網址帶 ?q=代碼 時，直接顯示 LINE AI 客服開好的報價單 =====
+  LQ_API = 'https://line-ai-test.edcafeai.ai';
+
+  componentDidMount() {
+    if (this.state.lqCode) this.lqLoad();
+  }
+
+  componentDidUpdate() {
+    if (this.state.lqCode && this.state.lqStatus === 'ok' && !(this.state.lq && this.state.lq.signed)) this.lqSetupPad();
+  }
+
+  lqLoad() {
+    this.setState({ lqStatus: 'loading' });
+    fetch(this.LQ_API + '/quote/' + encodeURIComponent(this.state.lqCode))
+      .then(r => r.json().then(j => ({ ok: r.ok, j })))
+      .then(({ ok, j }) => {
+        if (!ok || !j || !j.ok || !j.quote) { this.setState({ lqStatus: 'error' }); return; }
+        const q = j.quote;
+        this.setState({
+          lqStatus: 'ok', lq: q, step: 3, region: q.region || 'TW',
+          form: { name: q.form.name || '', email: q.form.email || '', title: q.form.title || '', taxId: q.form.taxId || '', date: q.form.date || '', note: q.form.note || '' },
+          lqName: (q.signed && q.signed.name) || ''
+        }, () => { if (!q.signed) setTimeout(() => this.lqSetupPad(), 50); });
+      })
+      .catch(() => this.setState({ lqStatus: 'error' }));
+  }
+
+  lqSetupPad() {
+    const c = document.getElementById('lq-sign-pad');
+    if (!c || c.__lqReady) return;
+    c.__lqReady = true;
+    const fit = () => {
+      const rect = c.getBoundingClientRect();
+      if (!rect.width) return;
+      const dpr = window.devicePixelRatio || 1;
+      const prev = c.__dirty ? c.toDataURL() : null;
+      c.width = Math.max(1, Math.round(rect.width * dpr));
+      c.height = Math.max(1, Math.round(rect.height * dpr));
+      const ctx = c.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.lineWidth = 2.4; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#101010';
+      if (prev) { const im = new Image(); im.onload = () => ctx.drawImage(im, 0, 0, rect.width, rect.height); im.src = prev; }
+    };
+    fit();
+    window.addEventListener('resize', fit);
+    let drawing = false, last = null;
+    const pos = e => { const r = c.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+    c.addEventListener('pointerdown', e => {
+      e.preventDefault(); drawing = true; last = pos(e);
+      try { c.setPointerCapture(e.pointerId); } catch (err) {}
+      const ctx = c.getContext('2d');
+      ctx.beginPath(); ctx.arc(last.x, last.y, 1.2, 0, Math.PI * 2); ctx.fillStyle = '#101010'; ctx.fill();
+      c.__dirty = true;
+      if (!this.state.lqDrawn) this.setState({ lqDrawn: true, lqError: '' });
+    });
+    c.addEventListener('pointermove', e => {
+      if (!drawing) return;
+      e.preventDefault();
+      const p = pos(e), ctx = c.getContext('2d');
+      ctx.beginPath(); ctx.moveTo(last.x, last.y); ctx.lineTo(p.x, p.y); ctx.stroke();
+      last = p;
+    });
+    const end = () => { drawing = false; };
+    c.addEventListener('pointerup', end);
+    c.addEventListener('pointercancel', end);
+    c.addEventListener('pointerleave', end);
+  }
+
+  lqClearPad() {
+    const c = document.getElementById('lq-sign-pad');
+    if (c) { const ctx = c.getContext('2d'); ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, c.width, c.height); ctx.restore(); c.__dirty = false; }
+    this.setState({ lqDrawn: false });
+  }
+
+  async lqSubmitSign() {
+    const c = document.getElementById('lq-sign-pad');
+    const nameEl = document.getElementById('lq-sign-name');
+    const name = String((nameEl && nameEl.value) || this.state.lqName || '').trim();
+    if (!c || !c.__dirty || !this.state.lqDrawn) { this.setState({ lqError: '請先在簽名框裡簽名' }); return; }
+    if (!name) { this.setState({ lqError: '請填寫簽名者姓名' }); return; }
+    const out = document.createElement('canvas');
+    out.width = c.width; out.height = c.height;
+    const octx = out.getContext('2d');
+    octx.fillStyle = '#fff'; octx.fillRect(0, 0, out.width, out.height);
+    octx.drawImage(c, 0, 0);
+    const signature = out.toDataURL('image/png');
+    this.setState({ lqBusy: true, lqError: '' });
+    try {
+      const r = await fetch(this.LQ_API + '/quote/' + encodeURIComponent(this.state.lqCode) + '/sign', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ signature, name })
+      });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || !j.ok) { this.setState({ lqBusy: false, lqError: (j && j.error) || '送出失敗，請稍後再試一次' }); return; }
+      const lq = { ...this.state.lq, status: 'signed', signed: { at: new Date().toISOString(), name, method: 'online', image: signature } };
+      this.setState({ lqBusy: false, lq });
+    } catch (e) {
+      this.setState({ lqBusy: false, lqError: '網路連線失敗，請稍後再試一次' });
+    }
+  }
 
   REGIONS = {
     TW: { zh: '台灣', en: 'Taiwan', currency: 'TWD', cc: 'tw' },
@@ -1983,8 +2125,10 @@ class Component extends DCLogic {
     if (this.isIntl) notes.push('Please return the signed quotation to edcafe@edcafeai.ai.');
 
     const now = new Date();
-    const orderId = 'QT-' + now.getFullYear() + String(now.getMonth() + 1).padStart(2, '0') + String(now.getDate()).padStart(2, '0') + 'XX' + (st.region ? '-' + st.region : '');
+    let orderId = 'QT-' + now.getFullYear() + String(now.getMonth() + 1).padStart(2, '0') + String(now.getDate()).padStart(2, '0') + 'XX' + (st.region ? '-' + st.region : '');
 
+    const LQ = (st.lqCode && st.lqStatus === 'ok' && st.lq) ? st.lq : null;
+    if (LQ) orderId = LQ.orderId;
     const contact = this.currency === 'HKD'
       ? { href: 'https://api.whatsapp.com/message/OOAOI3R5DAQVJ1?autoload=1&app_absent=0', label: 'Message us on WhatsApp' }
       : this.currency === 'TWD'
@@ -2043,10 +2187,12 @@ class Component extends DCLogic {
       };
     });
 
-    return {
+    const out = {
       t,
-      atIntro: st.step === 0, atProducts: st.step === 1, atForm: st.step === 2, atQuote: st.step === 3,
-      showHeader: st.step >= 1,
+      atIntro: !st.lqCode && st.step === 0, atProducts: !st.lqCode && st.step === 1, atForm: !st.lqCode && st.step === 2, atQuote: st.lqCode ? (st.lqStatus === 'ok' && !!st.lq) : st.step === 3,
+      lqPending: !!st.lqCode && !(st.lqStatus === 'ok' && st.lq),
+      lqPendingText: st.lqStatus === 'error' ? '找不到這張報價單，請確認連結是否正確，或回到 LINE 跟我們說一聲。' : '報價單載入中…',
+      showHeader: !st.lqCode && st.step >= 1,
       goIntro: () => this.setState({ step: 0 }),
       goProducts: () => this.setState({ step: 1 }),
       goForm: () => this.setState({ step: 2 }),
@@ -2152,10 +2298,32 @@ class Component extends DCLogic {
       startDateLine: (zh ? '期望啟用日期 ' : 'Expected start date ') + st.form.date,
       regionLine: (zh ? '服務地區 ' : 'Region ') + (r ? r.en : '—'),
 
-      lines, cartLines, notes, orderId,
+      lines: LQ ? LQ.rows.map(x => ({ name: x.name, unit: this.fmt(x.unit), qty: x.qty, amount: this.fmt(x.amount) })) : lines,
+      cartLines, notes, orderId,
       hasLines: lines.length > 0, noLines: lines.length === 0,
-      today: now.toLocaleDateString(zh ? 'zh-TW' : 'en-GB')
+      today: LQ && LQ.quoteDate ? LQ.quoteDate : now.toLocaleDateString(zh ? 'zh-TW' : 'en-GB'),
+      notLinked: !LQ,
+      linkedUnsigned: !!LQ && !LQ.signed,
+      linkedSigned: !!LQ && !!LQ.signed,
+      lqPadHint: st.lqDrawn ? '' : '請在這裡簽名',
+      lqName: st.lqName,
+      lqSetName: e => this.setState({ lqName: e.target.value }),
+      lqClear: () => this.lqClearPad(),
+      lqSubmit: () => this.lqSubmitSign(),
+      lqBusy: st.lqBusy,
+      lqSubmitLabel: st.lqBusy ? '送出中…' : '確認簽回',
+      lqError: st.lqError,
+      lqSignedImg: LQ && LQ.signed && LQ.signed.image ? LQ.signed.image : '',
+      lqSignedNoImg: !!(LQ && LQ.signed && !LQ.signed.image),
+      lqSignedLine: LQ && LQ.signed ? ('已於 ' + new Date(LQ.signed.at).toLocaleString('zh-TW', { timeZone: 'Asia/Taipei' }) + (LQ.signed.method === 'online' ? ' 線上簽回' : ' 簽回') + (LQ.signed.name ? '（' + LQ.signed.name + '）' : '')) : ''
     };
+    if (LQ) {
+      out.totalLabel = this.fmt(LQ.total);
+      out.subtotalLabel = this.fmt(LQ.subtotal);
+      out.discountLabel = this.fmt(LQ.discountAmount || 0);
+      out.hasDiscount = (LQ.discountAmount || 0) > 0;
+    }
+    return out;
   }
 }
 
