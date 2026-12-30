@@ -41,6 +41,11 @@
   .input { font-family: inherit; font-size: 15px; color: #101010; background: #fff;
     border: 1px solid #101010; border-radius: 0; padding: 10px 12px; width: 100%; box-sizing: border-box; }
   .input:focus { outline: 2px solid #101010; outline-offset: 0; }
+  .input.input-invalid { border-color: #c8102e; outline-color: #c8102e; }
+  .quote-missing { margin: 0 0 18px; padding: 14px 16px; border: 2px solid #c8102e; background: #fff6f6; color: #101010; }
+  .quote-missing strong { display: block; font-size: 15px; font-weight: 900; margin-bottom: 8px; }
+  .quote-missing ul { margin: 0; padding-left: 1.2em; font-size: 14.5px; line-height: 1.7; }
+  .field-error { font-size: 13px; color: #c8102e; font-weight: 700; line-height: 1.5; }
   textarea.input { resize: vertical; }
   input[type=number]::-webkit-outer-spin-button,
   input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
@@ -683,22 +688,44 @@
         <h1 style="font-size: 40px; margin: 0 0 8px;">{{ t.formTitle }}</h1>
         <p style="font-size: 15.5px; color: var(--color-neutral-800); margin: 0;">{{ t.formHint }}</p>
       </div>
+      <sc-if value="{{ showQuoteMissing }}" hint-placeholder-val="{{ false }}">
+        <div class="quote-missing" role="alert">
+          <strong>{{ quoteMissingTitle }}</strong>
+          <ul>
+            <sc-for list="{{ quoteMissingItems }}" as="m" hint-placeholder-count="3">
+              <li>{{ m }}</li>
+            </sc-for>
+          </ul>
+        </div>
+      </sc-if>
       <div class="m-fgrid" style="border-top: 2px solid var(--color-divider); padding: 32px 0; display: grid; grid-template-columns: 1fr 1fr; gap: 24px 32px;">
         <div class="field">
           <label>{{ t.fName }}</label>
-          <input class="input" value="{{ form.name }}" onChange="{{ setName }}" style="min-height: 44px;">
+          <input class="{{ nameInputClass }}" value="{{ form.name }}" onChange="{{ setName }}" style="min-height: 44px;" aria-invalid="{{ nameInvalid }}">
+          <sc-if value="{{ nameFieldError }}" hint-placeholder-val="{{ false }}">
+            <div class="field-error">{{ nameFieldError }}</div>
+          </sc-if>
         </div>
         <div class="field">
           <label>{{ t.fEmail }}</label>
-          <input class="input" type="email" value="{{ form.email }}" onChange="{{ setEmail }}" placeholder="name@domain.com" style="min-height: 44px;">
+          <input class="{{ emailInputClass }}" type="email" value="{{ form.email }}" onChange="{{ setEmail }}" placeholder="name@domain.com" style="min-height: 44px;" aria-invalid="{{ emailInvalid }}">
+          <sc-if value="{{ emailFieldError }}" hint-placeholder-val="{{ false }}">
+            <div class="field-error">{{ emailFieldError }}</div>
+          </sc-if>
         </div>
         <div class="field">
           <label>{{ t.fTitle }}</label>
-          <input class="input" value="{{ form.title }}" onChange="{{ setTitle }}" style="min-height: 44px;">
+          <input class="{{ titleInputClass }}" value="{{ form.title }}" onChange="{{ setTitle }}" style="min-height: 44px;" aria-invalid="{{ titleInvalid }}">
+          <sc-if value="{{ titleFieldError }}" hint-placeholder-val="{{ false }}">
+            <div class="field-error">{{ titleFieldError }}</div>
+          </sc-if>
         </div>
         <div class="field">
           <label>{{ t.fTax }}</label>
-          <input class="input" value="{{ form.taxId }}" onChange="{{ setTaxId }}" style="min-height: 44px;">
+          <input class="{{ taxInputClass }}" value="{{ form.taxId }}" onChange="{{ setTaxId }}" style="min-height: 44px;" aria-invalid="{{ taxInvalid }}">
+          <sc-if value="{{ taxFieldError }}" hint-placeholder-val="{{ false }}">
+            <div class="field-error">{{ taxFieldError }}</div>
+          </sc-if>
         </div>
         <div class="field">
           <label>{{ t.fDate }}</label>
@@ -729,9 +756,9 @@
         <sc-if value="{{ notLinked }}" hint-placeholder-val="{{ true }}">
         <button class="btn btn-secondary" onClick="{{ goForm }}" style="padding: 11px 16px; font-size: 14.5px;">{{ t.backEdit }}</button>
         </sc-if>
-        <button class="btn btn-secondary" onClick="{{ printQuote }}" style="padding: 11px 16px; font-size: 14.5px;">{{ t.downloadPdf }}</button>
+        <button class="btn btn-secondary" onClick="{{ printQuote }}" disabled="{{ downloadDisabled }}" style="padding: 11px 16px; font-size: 14.5px;">{{ t.downloadPdf }}</button>
         <sc-if value="{{ notLinked }}" hint-placeholder-val="{{ true }}">
-        <button class="btn" onClick="{{ confirmOrder }}" disabled="{{ submitting }}" style="{{ confirmBtnStyle }}">{{ confirmLabel }}</button>
+        <button class="btn" onClick="{{ confirmOrder }}" disabled="{{ confirmDisabled }}" style="{{ confirmBtnStyle }}">{{ confirmLabel }}</button>
         </sc-if>
         <sc-if value="{{ linkedSigned }}" hint-placeholder-val="{{ false }}">
           <span style="font-size: 14.5px; font-weight: 900; color: #1a7f37;">✓ 已線上簽回</span>
@@ -1701,9 +1728,100 @@ class Component extends DCLogic {
 
   setField(k) {
     return e => {
-      const v = e.target.value;
+      let v = e.target.value;
+      if (k === 'taxId' && this.state.region === 'TW') v = this.quoteTaxIdHalfWidth(v);
       this.setState(s => ({ form: { ...s.form, [k]: v } }));
     };
+  }
+
+  quoteText(v) { return String(v == null ? '' : v).trim(); }
+
+  quoteTaxIdHalfWidth(v) {
+    return String(v == null ? '' : v).replace(/[\uFF10-\uFF19]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xFF10 + 48));
+  }
+
+  quoteTaxIdNorm(v) {
+    return this.quoteTaxIdHalfWidth(v).replace(/\u3000/g, ' ').trim();
+  }
+
+  quoteEmailOk(v) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v); }
+
+  quoteQtyOk(n) {
+    const x = Number(n);
+    return Number.isInteger(x) && x > 0;
+  }
+
+  quoteHasValidItems() {
+    const cart = this.state.cart || {};
+    return this.products().some(p => this.quoteQtyOk(cart[p.id]));
+  }
+
+  quoteCheck() {
+    const form = this.state.form || {};
+    const missing = [];
+    const fields = { name: '', email: '', title: '', taxId: '', items: '' };
+    if (this.state.region !== 'TW') {
+      if (!form.name) {
+        fields.name = 'Please enter the contact name';
+        missing.push('Contact name is missing');
+      }
+      if (!form.email) {
+        fields.email = 'Please enter the email';
+        missing.push('Email is missing');
+      }
+      if (!form.title) {
+        fields.title = 'Please enter the school or company name';
+        missing.push('School or company name is missing');
+      }
+      if (!form.taxId) {
+        fields.taxId = 'Please enter the tax ID';
+        missing.push('Tax ID is missing');
+      }
+      return { ok: missing.length === 0, missing, fields };
+    }
+
+    const name = this.quoteText(form.name);
+    const email = this.quoteText(form.email);
+    const title = this.quoteText(form.title);
+    const taxId = this.quoteTaxIdNorm(form.taxId);
+
+    if (!name) {
+      fields.name = '請填寫聯絡人名稱';
+      missing.push('還沒填聯絡人名稱');
+    }
+    if (!email) {
+      fields.email = '請填寫電子郵件';
+      missing.push('還沒填電子郵件');
+    } else if (!this.quoteEmailOk(email)) {
+      fields.email = '電子郵件格式不正確';
+      missing.push('電子郵件格式不正確');
+    }
+    if (!title) {
+      fields.title = '請填寫公司／學校抬頭';
+      missing.push('還沒填公司／學校抬頭');
+    }
+    if (!taxId) {
+      fields.taxId = '請填寫統一編號';
+      missing.push('還沒填統一編號');
+    } else if (!/^\d{8}$/.test(taxId)) {
+      fields.taxId = '統一編號必須是 8 碼數字';
+      missing.push('統一編號必須是 8 碼數字');
+    }
+    if (!this.quoteHasValidItems()) {
+      fields.items = '請至少選擇一項商品，並確認數量有效';
+      missing.push(fields.items);
+    }
+    return { ok: missing.length === 0, missing, fields };
+  }
+
+  quoteReady() {
+    if (this.state.lqCode) return true;
+    return this.quoteCheck().ok;
+  }
+
+  quoteTaxIdForOutput() {
+    if (this.state.lqCode || this.state.region !== 'TW') return this.state.form.taxId;
+    return this.quoteTaxIdNorm(this.state.form.taxId);
   }
 
   changeQty(p, delta) {
@@ -1815,7 +1933,7 @@ class Component extends DCLogic {
     const payload = {
       orderId, region: this.state.region, currency: this.currency,
       name: this.state.form.name, email: this.state.form.email,
-      title: this.state.form.title, taxId: this.state.form.taxId,
+      title: this.state.form.title, taxId: this.quoteTaxIdForOutput(),
       date: this.state.form.date, note: this.state.form.note,
       referralCode: this.state.referral,
       subtotal: this.fmt(tot.subtotal), discountAmount: tot.discount,
@@ -2137,6 +2255,9 @@ class Component extends DCLogic {
 
     const R0 = this.remotePricing();
     const badgeOn = tot.discount > 0 || !!(R0 && R0.codes ? this.remoteCodeInfo() : this.agentGroup());
+    const quoteGate = this.quoteCheck();
+    const formInvalid = !quoteGate.ok;
+    const fieldClass = bad => bad ? 'input input-invalid' : 'input';
 
     const regionCells = Object.keys(this.REGIONS).map((code, i, arr) => {
       const cfg = this.REGIONS[code];
@@ -2189,15 +2310,18 @@ class Component extends DCLogic {
 
     const out = {
       t,
-      atIntro: !st.lqCode && st.step === 0, atProducts: !st.lqCode && st.step === 1, atForm: !st.lqCode && st.step === 2, atQuote: st.lqCode ? (st.lqStatus === 'ok' && !!st.lq) : st.step === 3,
+      atIntro: !st.lqCode && st.step === 0, atProducts: !st.lqCode && st.step === 1,
+      atForm: !st.lqCode && (st.step === 2 || (st.step === 3 && formInvalid)),
+      atQuote: st.lqCode ? (st.lqStatus === 'ok' && !!st.lq) : (st.step === 3 && !formInvalid),
       lqPending: !!st.lqCode && !(st.lqStatus === 'ok' && st.lq),
       lqPendingText: st.lqStatus === 'error' ? '找不到這張報價單，請確認連結是否正確，或回到 LINE 跟我們說一聲。' : '報價單載入中…',
       showHeader: !st.lqCode && st.step >= 1,
       goIntro: () => this.setState({ step: 0 }),
       goProducts: () => this.setState({ step: 1 }),
-      goForm: () => this.setState({ step: 2 }),
-      goQuote: () => { this.refreshPricing(true); this.setState({ step: 3 }); },
+      goForm: () => { if (this.state.step !== 3 && !this.quoteHasValidItems()) return; this.setState({ step: 2 }, () => { try { window.scrollTo(0, 0); } catch (e) {} }); },
+      goQuote: () => { if (!this.quoteReady()) return; this.refreshPricing(true); this.setState({ step: 3 }); },
       printQuote: () => {
+        if (!this.state.lqCode && !this.quoteReady()) return;
         // 列印前把分頁標題換成「抬頭 報價單 QT-xxxx」，Chrome 的預設檔名與頁首才不會是 futurekn.store
         const prevTitle = document.title;
         document.title = ((st.form.title || t.companyName).trim() + ' ' + t.quoteHeading + ' ' + orderId).replace(/[\/:*?"<>|]/g, ' ');
@@ -2205,17 +2329,19 @@ class Component extends DCLogic {
         setTimeout(() => { document.title = prevTitle; }, 1000);
       },
       confirmOrder: () => {
-        if (this.state.submitting) return;
+        if (this.state.submitting || !this.quoteReady()) return;
         this.setState({ submitting: true });
         this.submitOrder(orderId, tot).then(() => this.setState({ submitting: false, showConfirm: true }));
       },
       submitting: !!st.submitting,
+      confirmDisabled: !!st.submitting || formInvalid,
+      downloadDisabled: !st.lqCode && formInvalid,
       confirmBtnStyle: {
         marginLeft: 'auto', padding: '11px 18px', fontSize: '14.5px', fontWeight: 900,
         fontFamily: 'inherit', border: 0, borderRadius: 0,
-        cursor: st.submitting ? 'not-allowed' : 'pointer',
-        background: st.submitting ? '#ebebeb' : '#101010',
-        color: st.submitting ? '#a0a0a0' : '#ffffff'
+        cursor: (st.submitting || formInvalid) ? 'not-allowed' : 'pointer',
+        background: (st.submitting || formInvalid) ? '#ebebeb' : '#101010',
+        color: (st.submitting || formInvalid) ? '#a0a0a0' : '#ffffff'
       },
       confirmLabel: st.submitting ? (zh ? '送出中…' : 'Sending…') : t.confirmOrder,
       closeConfirm: () => this.setState({ showConfirm: false }),
@@ -2285,16 +2411,31 @@ class Component extends DCLogic {
       setName: this.setField('name'), setEmail: this.setField('email'),
       setTitle: this.setField('title'), setTaxId: this.setField('taxId'),
       setDate: this.setField('date'), setNote: this.setField('note'),
-      formInvalid: !(st.form.name && st.form.email && st.form.title && st.form.taxId),
+      formInvalid,
+      showQuoteMissing: formInvalid,
+      quoteMissingTitle: zh ? '還不能產出報價單，請先補齊：' : 'The quotation cannot be issued yet. Please complete:',
+      quoteMissingItems: quoteGate.missing,
+      nameInputClass: fieldClass(!!quoteGate.fields.name),
+      emailInputClass: fieldClass(!!quoteGate.fields.email),
+      titleInputClass: fieldClass(!!quoteGate.fields.title),
+      taxInputClass: fieldClass(!!quoteGate.fields.taxId),
+      nameInvalid: !!quoteGate.fields.name,
+      emailInvalid: !!quoteGate.fields.email,
+      titleInvalid: !!quoteGate.fields.title,
+      taxInvalid: !!quoteGate.fields.taxId,
+      nameFieldError: quoteGate.fields.name,
+      emailFieldError: quoteGate.fields.email,
+      titleFieldError: quoteGate.fields.title,
+      taxFieldError: quoteGate.fields.taxId,
       previewBtnStyle: {
         padding: '13px 20px', fontSize: '15.5px', fontWeight: 900, fontFamily: 'inherit',
         border: 0, borderRadius: 0,
-        cursor: !(st.form.name && st.form.email && st.form.title && st.form.taxId) ? 'not-allowed' : 'pointer',
-        background: !(st.form.name && st.form.email && st.form.title && st.form.taxId) ? '#ebebeb' : '#101010',
-        color: !(st.form.name && st.form.email && st.form.title && st.form.taxId) ? '#a0a0a0' : '#ffffff'
+        cursor: formInvalid ? 'not-allowed' : 'pointer',
+        background: formInvalid ? '#ebebeb' : '#101010',
+        color: formInvalid ? '#a0a0a0' : '#ffffff'
       },
       contactLine: (zh ? '聯絡人 ' : 'Contact ') + st.form.name,
-      taxLine: (zh ? '統一編號 ' : 'Tax ID / ABN ') + st.form.taxId,
+      taxLine: (zh ? '統一編號 ' : 'Tax ID / ABN ') + this.quoteTaxIdForOutput(),
       startDateLine: (zh ? '期望啟用日期 ' : 'Expected start date ') + st.form.date,
       regionLine: (zh ? '服務地區 ' : 'Region ') + (r ? r.en : '—'),
 
