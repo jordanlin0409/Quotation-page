@@ -750,27 +750,13 @@
     <div style="max-width: 900px; margin: 0 auto; padding: 80px 40px; text-align: center; font-size: 16px; line-height: 1.8;">{{ lqPendingText }}</div>
   </sc-if>
 
-  <sc-if value="{{ lqBlocked }}" hint-placeholder-val="{{ false }}">
-    <div style="max-width: 720px; margin: 0 auto; padding: 56px 40px;">
-      <div class="quote-missing" role="alert">
-        <strong>{{ quoteMissingTitle }}</strong>
-        <ul>
-          <sc-for list="{{ quoteMissingItems }}" as="m" hint-placeholder-count="3">
-            <li>{{ m }}</li>
-          </sc-for>
-        </ul>
-      </div>
-      <p style="margin: 0; font-size: 15px; line-height: 1.7; color: var(--color-neutral-800);">{{ lqBlockedHint }}</p>
-    </div>
-  </sc-if>
-
   <sc-if value="{{ atQuote }}" hint-placeholder-val="{{ false }}">
     <div>
       <div class="no-print m-qtool" style="max-width: 900px; margin: 0 auto; padding: 32px 40px 20px; display: flex; align-items: center; gap: 12px;">
         <sc-if value="{{ notLinked }}" hint-placeholder-val="{{ true }}">
         <button class="btn btn-secondary" onClick="{{ goForm }}" style="padding: 11px 16px; font-size: 14.5px;">{{ t.backEdit }}</button>
         </sc-if>
-        <button class="btn btn-secondary" onClick="{{ printQuote }}" disabled="{{ formInvalid }}" style="padding: 11px 16px; font-size: 14.5px;">{{ t.downloadPdf }}</button>
+        <button class="btn btn-secondary" onClick="{{ printQuote }}" disabled="{{ downloadDisabled }}" style="padding: 11px 16px; font-size: 14.5px;">{{ t.downloadPdf }}</button>
         <sc-if value="{{ notLinked }}" hint-placeholder-val="{{ true }}">
         <button class="btn" onClick="{{ confirmOrder }}" disabled="{{ confirmDisabled }}" style="{{ confirmBtnStyle }}">{{ confirmLabel }}</button>
         </sc-if>
@@ -881,7 +867,7 @@
                   <input id="lq-sign-name" class="input" placeholder="簽名者姓名" value="{{ lqName }}" onInput="{{ lqSetName }}" style="flex: 1; min-height: 40px; font-size: 14px;">
                   <button class="btn btn-secondary" onClick="{{ lqClear }}" style="padding: 9px 12px; font-size: 13.5px;">清除</button>
                 </div>
-                <button class="btn no-print" onClick="{{ lqSubmit }}" disabled="{{ lqSubmitDisabled }}" style="margin-top: 10px; width: 100%; padding: 12px 16px; font-size: 15.5px; background: #101010; color: #fff; border: 0;">{{ lqSubmitLabel }}</button>
+                <button class="btn no-print" onClick="{{ lqSubmit }}" disabled="{{ lqBusy }}" style="margin-top: 10px; width: 100%; padding: 12px 16px; font-size: 15.5px; background: #101010; color: #fff; border: 0;">{{ lqSubmitLabel }}</button>
                 <div style="font-size: 13px; color: var(--color-neutral-800); margin-top: 8px; line-height: 1.6;">可直接在上方簽名後按「確認簽回」；也可以按「下載 PDF」印出來簽名或用印後，拍照或傳 PDF 回 LINE 給我們。</div>
                 <sc-if value="{{ lqError }}" hint-placeholder-val="{{ false }}">
                   <div class="no-print" style="font-size: 13.5px; color: #c8102e; margin-top: 6px; font-weight: 700;">{{ lqError }}</div>
@@ -1013,11 +999,6 @@ class Component extends DCLogic {
   }
 
   async lqSubmitSign() {
-    if (!this.quoteReady()) {
-      const miss = this.quoteCheck().missing.join('、');
-      this.setState({ lqError: '這張報價單還不能簽回：' + miss });
-      return;
-    }
     const c = document.getElementById('lq-sign-pad');
     const nameEl = document.getElementById('lq-sign-name');
     const name = String((nameEl && nameEl.value) || this.state.lqName || '').trim();
@@ -1131,7 +1112,7 @@ class Component extends DCLogic {
       tierDiscount: 'Total discount',
       nextDetails: 'Next: fill details →', back: '← Back',
       formTitle: 'Your details', formHint: 'Enter the information required for the quotation.',
-      fName: 'Contact name *', fEmail: 'Email *', fTitle: 'School or company *', fTax: this.region === 'HK' ? 'Tax ID / ABN' : 'Tax ID / ABN *',
+      fName: 'Contact name *', fEmail: 'Email *', fTitle: 'School or company *', fTax: 'Tax ID / ABN *',
       fDate: 'Expected start date', fNote: 'Notes',
       previewQuote: 'Preview quote →', backEdit: '← Back to edit', downloadPdf: 'Download PDF',
       confirmOrder: 'Confirm order',
@@ -1747,12 +1728,21 @@ class Component extends DCLogic {
 
   setField(k) {
     return e => {
-      const v = e.target.value;
+      let v = e.target.value;
+      if (k === 'taxId' && this.state.region === 'TW') v = this.quoteTaxIdHalfWidth(v);
       this.setState(s => ({ form: { ...s.form, [k]: v } }));
     };
   }
 
   quoteText(v) { return String(v == null ? '' : v).trim(); }
+
+  quoteTaxIdHalfWidth(v) {
+    return String(v == null ? '' : v).replace(/[\uFF10-\uFF19]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xFF10 + 48));
+  }
+
+  quoteTaxIdNorm(v) {
+    return this.quoteTaxIdHalfWidth(v).replace(/\u3000/g, ' ').trim();
+  }
 
   quoteEmailOk(v) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v); }
 
@@ -1761,71 +1751,78 @@ class Component extends DCLogic {
     return Number.isInteger(x) && x > 0;
   }
 
-  quoteRegionCode() {
-    if (this.state.lq && this.state.lq.region) return this.state.lq.region;
-    return this.state.region || '';
-  }
-
-  quoteNeedsTwTaxId() { return this.quoteRegionCode() === 'TW'; }
-
-  quoteNeedsAnyTaxId() { return this.quoteRegionCode() !== 'HK'; }
-
   quoteHasValidItems() {
-    const LQ = (this.state.lqCode && this.state.lqStatus === 'ok' && this.state.lq) ? this.state.lq : null;
-    if (LQ) {
-      const rows = Array.isArray(LQ.rows) ? LQ.rows : [];
-      return rows.some(r => r && this.quoteQtyOk(r.qty));
-    }
     const cart = this.state.cart || {};
     return this.products().some(p => this.quoteQtyOk(cart[p.id]));
   }
 
   quoteCheck() {
-    const region = this.quoteRegionCode();
-    const zh = region === 'TW' || (!region && this.zh);
     const form = this.state.form || {};
+    const missing = [];
+    const fields = { name: '', email: '', title: '', taxId: '', items: '' };
+    if (this.state.region !== 'TW') {
+      if (!form.name) {
+        fields.name = 'Please enter the contact name';
+        missing.push('Contact name is missing');
+      }
+      if (!form.email) {
+        fields.email = 'Please enter the email';
+        missing.push('Email is missing');
+      }
+      if (!form.title) {
+        fields.title = 'Please enter the school or company name';
+        missing.push('School or company name is missing');
+      }
+      if (!form.taxId) {
+        fields.taxId = 'Please enter the tax ID';
+        missing.push('Tax ID is missing');
+      }
+      return { ok: missing.length === 0, missing, fields };
+    }
+
     const name = this.quoteText(form.name);
     const email = this.quoteText(form.email);
     const title = this.quoteText(form.title);
-    const taxId = this.quoteText(form.taxId);
-    const missing = [];
-    const fields = { name: '', email: '', title: '', taxId: '', items: '' };
+    const taxId = this.quoteTaxIdNorm(form.taxId);
 
     if (!name) {
-      fields.name = zh ? '請填寫聯絡人名稱' : 'Please enter the contact name';
-      missing.push(zh ? '還沒填聯絡人名稱' : 'Contact name is missing');
+      fields.name = '請填寫聯絡人名稱';
+      missing.push('還沒填聯絡人名稱');
     }
     if (!email) {
-      fields.email = zh ? '請填寫電子郵件' : 'Please enter the email';
-      missing.push(zh ? '還沒填電子郵件' : 'Email is missing');
+      fields.email = '請填寫電子郵件';
+      missing.push('還沒填電子郵件');
     } else if (!this.quoteEmailOk(email)) {
-      fields.email = zh ? '電子郵件格式不正確' : 'Email format is not valid';
-      missing.push(zh ? '電子郵件格式不正確' : 'Email format is not valid');
+      fields.email = '電子郵件格式不正確';
+      missing.push('電子郵件格式不正確');
     }
     if (!title) {
-      fields.title = zh ? '請填寫公司／學校抬頭' : 'Please enter the school or company name';
-      missing.push(zh ? '還沒填公司／學校抬頭' : 'School or company name is missing');
+      fields.title = '請填寫公司／學校抬頭';
+      missing.push('還沒填公司／學校抬頭');
     }
-    if (this.quoteNeedsTwTaxId()) {
-      if (!taxId) {
-        fields.taxId = '請填寫統一編號';
-        missing.push('還沒填統一編號');
-      } else if (!/^\d{8}$/.test(taxId)) {
-        fields.taxId = '統一編號必須是 8 碼數字';
-        missing.push('統一編號必須是 8 碼數字');
-      }
-    } else if (this.quoteNeedsAnyTaxId() && !taxId) {
-      fields.taxId = zh ? '請填寫統一編號' : 'Please enter the tax ID';
-      missing.push(zh ? '還沒填統一編號' : 'Tax ID is missing');
+    if (!taxId) {
+      fields.taxId = '請填寫統一編號';
+      missing.push('還沒填統一編號');
+    } else if (!/^\d{8}$/.test(taxId)) {
+      fields.taxId = '統一編號必須是 8 碼數字';
+      missing.push('統一編號必須是 8 碼數字');
     }
     if (!this.quoteHasValidItems()) {
-      fields.items = zh ? '請至少選擇一項商品，並確認數量有效' : 'Please select at least one item with a valid quantity';
+      fields.items = '請至少選擇一項商品，並確認數量有效';
       missing.push(fields.items);
     }
     return { ok: missing.length === 0, missing, fields };
   }
 
-  quoteReady() { return this.quoteCheck().ok; }
+  quoteReady() {
+    if (this.state.lqCode) return true;
+    return this.quoteCheck().ok;
+  }
+
+  quoteTaxIdForOutput() {
+    if (this.state.lqCode || this.state.region !== 'TW') return this.state.form.taxId;
+    return this.quoteTaxIdNorm(this.state.form.taxId);
+  }
 
   changeQty(p, delta) {
     this.setState(s => {
@@ -1936,7 +1933,7 @@ class Component extends DCLogic {
     const payload = {
       orderId, region: this.state.region, currency: this.currency,
       name: this.state.form.name, email: this.state.form.email,
-      title: this.state.form.title, taxId: this.state.form.taxId,
+      title: this.state.form.title, taxId: this.quoteTaxIdForOutput(),
       date: this.state.form.date, note: this.state.form.note,
       referralCode: this.state.referral,
       subtotal: this.fmt(tot.subtotal), discountAmount: tot.discount,
@@ -2315,10 +2312,8 @@ class Component extends DCLogic {
       t,
       atIntro: !st.lqCode && st.step === 0, atProducts: !st.lqCode && st.step === 1,
       atForm: !st.lqCode && (st.step === 2 || (st.step === 3 && formInvalid)),
-      atQuote: st.lqCode ? (st.lqStatus === 'ok' && !!st.lq && !formInvalid) : (st.step === 3 && !formInvalid),
+      atQuote: st.lqCode ? (st.lqStatus === 'ok' && !!st.lq) : (st.step === 3 && !formInvalid),
       lqPending: !!st.lqCode && !(st.lqStatus === 'ok' && st.lq),
-      lqBlocked: !!st.lqCode && st.lqStatus === 'ok' && !!st.lq && formInvalid,
-      lqBlockedHint: (st.region === 'TW' || !st.region) ? '請回到 LINE 請我們補齊後，再開這張報價單預覽、下載或簽回。' : 'Please ask us to complete this quotation before previewing, downloading, or signing it.',
       lqPendingText: st.lqStatus === 'error' ? '找不到這張報價單，請確認連結是否正確，或回到 LINE 跟我們說一聲。' : '報價單載入中…',
       showHeader: !st.lqCode && st.step >= 1,
       goIntro: () => this.setState({ step: 0 }),
@@ -2326,7 +2321,7 @@ class Component extends DCLogic {
       goForm: () => { if (this.state.step !== 3 && !this.quoteHasValidItems()) return; this.setState({ step: 2 }, () => { try { window.scrollTo(0, 0); } catch (e) {} }); },
       goQuote: () => { if (!this.quoteReady()) return; this.refreshPricing(true); this.setState({ step: 3 }); },
       printQuote: () => {
-        if (!this.quoteReady()) return;
+        if (!this.state.lqCode && !this.quoteReady()) return;
         // 列印前把分頁標題換成「抬頭 報價單 QT-xxxx」，Chrome 的預設檔名與頁首才不會是 futurekn.store
         const prevTitle = document.title;
         document.title = ((st.form.title || t.companyName).trim() + ' ' + t.quoteHeading + ' ' + orderId).replace(/[\/:*?"<>|]/g, ' ');
@@ -2340,6 +2335,7 @@ class Component extends DCLogic {
       },
       submitting: !!st.submitting,
       confirmDisabled: !!st.submitting || formInvalid,
+      downloadDisabled: !st.lqCode && formInvalid,
       confirmBtnStyle: {
         marginLeft: 'auto', padding: '11px 18px', fontSize: '14.5px', fontWeight: 900,
         fontFamily: 'inherit', border: 0, borderRadius: 0,
@@ -2439,7 +2435,7 @@ class Component extends DCLogic {
         color: formInvalid ? '#a0a0a0' : '#ffffff'
       },
       contactLine: (zh ? '聯絡人 ' : 'Contact ') + st.form.name,
-      taxLine: (zh ? '統一編號 ' : 'Tax ID / ABN ') + st.form.taxId,
+      taxLine: (zh ? '統一編號 ' : 'Tax ID / ABN ') + this.quoteTaxIdForOutput(),
       startDateLine: (zh ? '期望啟用日期 ' : 'Expected start date ') + st.form.date,
       regionLine: (zh ? '服務地區 ' : 'Region ') + (r ? r.en : '—'),
 
@@ -2456,7 +2452,6 @@ class Component extends DCLogic {
       lqClear: () => this.lqClearPad(),
       lqSubmit: () => this.lqSubmitSign(),
       lqBusy: st.lqBusy,
-      lqSubmitDisabled: !!st.lqBusy || formInvalid,
       lqSubmitLabel: st.lqBusy ? '送出中…' : '確認簽回',
       lqError: st.lqError,
       lqSignedImg: LQ && LQ.signed && LQ.signed.image ? LQ.signed.image : '',
