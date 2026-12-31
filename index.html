@@ -746,6 +746,19 @@
     </section>
   </sc-if>
 
+  <sc-if value="{{ askTaxId }}" hint-placeholder-val="{{ false }}">
+    <div class="no-print" style="position: fixed; inset: 0; background: color-mix(in srgb, var(--color-text) 70%, transparent); z-index: 70; display: flex; align-items: center; justify-content: center; padding: 24px;">
+      <div class="m-modalbox" style="background: var(--color-bg); border: 2px solid var(--color-text); max-width: 460px; width: 100%; padding: 32px;">
+        <h3 style="font-size: 26px; margin: 0 0 10px;">請問您有統編嗎？</h3>
+        <p style="font-size: 15.5px; line-height: 1.75; margin: 0 0 20px; color: var(--color-neutral-900);">統一編號還沒填。若貴單位有統編，請填寫後再產出報價單；若確定沒有，仍可預覽、下載與送出，之後開發票時我們會再向您確認。</p>
+        <div style="display: grid; gap: 10px;">
+          <button class="btn" onClick="{{ askFillTaxId }}" style="padding: 13px 18px; font-size: 15.5px; background: #101010; color: #fff; border: 0;">我要填統編</button>
+          <button class="btn btn-secondary" onClick="{{ confirmNoTaxId }}" style="padding: 13px 18px; font-size: 15.5px;">確定沒有統編</button>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+
   <sc-if value="{{ lqPending }}" hint-placeholder-val="{{ false }}">
     <div style="max-width: 900px; margin: 0 auto; padding: 80px 40px; text-align: center; font-size: 16px; line-height: 1.8;">{{ lqPendingText }}</div>
   </sc-if>
@@ -917,7 +930,7 @@
 <script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1440}}">
 class Component extends DCLogic {
   state = {
-    step: 0, region: '', referral: '', showConfirm: false, flipped: {}, tier: {},
+    step: 0, region: '', referral: '', showConfirm: false, askTaxId: false, taxAskNext: '', noTaxIdConfirmed: false, flipped: {}, tier: {},
     cart: {}, customPrice: {}, customName: {}, introLang: (() => { try { const s = localStorage.getItem('chq_lang'); if (s === 'zh' || s === 'en') return s; return /^zh/i.test(navigator.language || '') ? 'zh' : 'en'; } catch (e) { return 'zh'; } })(),
     form: { name: '', email: '', title: '', taxId: '', date: new Date().toISOString().split('T')[0], note: '' },
     lqCode: (() => { try { return (new URLSearchParams(location.search).get('q') || '').trim(); } catch (e) { return ''; } })(),
@@ -1730,7 +1743,7 @@ class Component extends DCLogic {
     return e => {
       let v = e.target.value;
       if (k === 'taxId' && this.state.region === 'TW') v = this.quoteTaxIdHalfWidth(v);
-      this.setState(s => ({ form: { ...s.form, [k]: v } }));
+      this.setState(s => ({ form: { ...s.form, [k]: v }, noTaxIdConfirmed: k === 'taxId' && this.quoteTaxIdNorm(v) ? false : s.noTaxIdConfirmed }));
     };
   }
 
@@ -1777,7 +1790,7 @@ class Component extends DCLogic {
         fields.taxId = 'Please enter the tax ID';
         missing.push('Tax ID is missing');
       }
-      return { ok: missing.length === 0, missing, fields };
+      return { ok: missing.length === 0, missing, fields, taxIdEmpty: false };
     }
 
     const name = this.quoteText(form.name);
@@ -1800,10 +1813,7 @@ class Component extends DCLogic {
       fields.title = '請填寫公司／學校抬頭';
       missing.push('還沒填公司／學校抬頭');
     }
-    if (!taxId) {
-      fields.taxId = '請填寫統一編號';
-      missing.push('還沒填統一編號');
-    } else if (!/^\d{8}$/.test(taxId)) {
+    if (taxId && !/^\d{8}$/.test(taxId)) {
       fields.taxId = '統一編號必須是 8 碼數字';
       missing.push('統一編號必須是 8 碼數字');
     }
@@ -1811,17 +1821,57 @@ class Component extends DCLogic {
       fields.items = '請至少選擇一項商品，並確認數量有效';
       missing.push(fields.items);
     }
-    return { ok: missing.length === 0, missing, fields };
+    return { ok: missing.length === 0, missing, fields, taxIdEmpty: this.state.region === 'TW' && !taxId };
+  }
+
+  needsTaxIdConfirm() {
+    if (this.state.lqCode || this.state.region !== 'TW') return false;
+    if (!this.quoteCheck().ok) return false;
+    return !this.quoteTaxIdNorm(this.state.form.taxId) && !this.state.noTaxIdConfirmed;
   }
 
   quoteReady() {
     if (this.state.lqCode) return true;
-    return this.quoteCheck().ok;
+    return this.quoteCheck().ok && !this.needsTaxIdConfirm();
+  }
+
+  askTaxIdThen(next) {
+    this.setState({ askTaxId: true, taxAskNext: next });
+  }
+
+  continueAfterTaxConfirm() {
+    const next = this.state.taxAskNext;
+    this.setState({ askTaxId: false, taxAskNext: '', noTaxIdConfirmed: true }, () => {
+      if (next === 'quote') {
+        this.refreshPricing(true);
+        this.setState({ step: 3 });
+      } else if (next === 'print') {
+        window.print();
+      } else if (next === 'submit') {
+        if (this.state.submitting) return;
+        const tot = this.totals();
+        const now = new Date();
+        const orderId = 'QT-' + now.getFullYear() + String(now.getMonth() + 1).padStart(2, '0') + String(now.getDate()).padStart(2, '0') + 'XX' + (this.state.region ? '-' + this.state.region : '');
+        this.setState({ submitting: true });
+        this.submitOrder(orderId, tot).then(() => this.setState({ submitting: false, showConfirm: true }));
+      }
+    });
   }
 
   quoteTaxIdForOutput() {
     if (this.state.lqCode || this.state.region !== 'TW') return this.state.form.taxId;
     return this.quoteTaxIdNorm(this.state.form.taxId);
+  }
+
+  orderNoTaxIdConfirmed() {
+    return this.state.region === 'TW' && !this.state.lqCode && !this.quoteTaxIdNorm(this.state.form.taxId) && !!this.state.noTaxIdConfirmed;
+  }
+
+  orderNoteForSubmit() {
+    const note = this.state.form.note || '';
+    if (!this.orderNoTaxIdConfirmed()) return note;
+    if (String(note).indexOf('客人確認沒有統編') >= 0) return note;
+    return note ? (note + '\n客人確認沒有統編') : '客人確認沒有統編';
   }
 
   changeQty(p, delta) {
@@ -1934,7 +1984,9 @@ class Component extends DCLogic {
       orderId, region: this.state.region, currency: this.currency,
       name: this.state.form.name, email: this.state.form.email,
       title: this.state.form.title, taxId: this.quoteTaxIdForOutput(),
-      date: this.state.form.date, note: this.state.form.note,
+      date: this.state.form.date, note: this.orderNoteForSubmit(),
+      noTaxIdConfirmed: this.orderNoTaxIdConfirmed(),
+      taxIdNote: this.orderNoTaxIdConfirmed() ? '客人確認沒有統編' : '',
       referralCode: this.state.referral,
       subtotal: this.fmt(tot.subtotal), discountAmount: tot.discount,
       totalAmount: this.fmt(tot.total), items
@@ -2319,9 +2371,14 @@ class Component extends DCLogic {
       goIntro: () => this.setState({ step: 0 }),
       goProducts: () => this.setState({ step: 1 }),
       goForm: () => { if (this.state.step !== 3 && !this.quoteHasValidItems()) return; this.setState({ step: 2 }, () => { try { window.scrollTo(0, 0); } catch (e) {} }); },
-      goQuote: () => { if (!this.quoteReady()) return; this.refreshPricing(true); this.setState({ step: 3 }); },
+      goQuote: () => {
+        if (!this.quoteCheck().ok) return;
+        if (this.needsTaxIdConfirm()) { this.askTaxIdThen('quote'); return; }
+        this.refreshPricing(true); this.setState({ step: 3 });
+      },
       printQuote: () => {
-        if (!this.state.lqCode && !this.quoteReady()) return;
+        if (!this.state.lqCode && !this.quoteCheck().ok) return;
+        if (!this.state.lqCode && this.needsTaxIdConfirm()) { this.askTaxIdThen('print'); return; }
         // 列印前把分頁標題換成「抬頭 報價單 QT-xxxx」，Chrome 的預設檔名與頁首才不會是 futurekn.store
         const prevTitle = document.title;
         document.title = ((st.form.title || t.companyName).trim() + ' ' + t.quoteHeading + ' ' + orderId).replace(/[\/:*?"<>|]/g, ' ');
@@ -2329,7 +2386,8 @@ class Component extends DCLogic {
         setTimeout(() => { document.title = prevTitle; }, 1000);
       },
       confirmOrder: () => {
-        if (this.state.submitting || !this.quoteReady()) return;
+        if (this.state.submitting || !this.quoteCheck().ok) return;
+        if (this.needsTaxIdConfirm()) { this.askTaxIdThen('submit'); return; }
         this.setState({ submitting: true });
         this.submitOrder(orderId, tot).then(() => this.setState({ submitting: false, showConfirm: true }));
       },
@@ -2346,6 +2404,14 @@ class Component extends DCLogic {
       confirmLabel: st.submitting ? (zh ? '送出中…' : 'Sending…') : t.confirmOrder,
       closeConfirm: () => this.setState({ showConfirm: false }),
       showConfirm: st.showConfirm,
+      askTaxId: !!st.askTaxId,
+      askFillTaxId: () => this.setState({ askTaxId: false, taxAskNext: '', step: 2 }, () => {
+        try {
+          const el = document.querySelector('.m-fgrid .field:nth-child(4) input');
+          if (el) el.focus();
+        } catch (e) {}
+      }),
+      confirmNoTaxId: () => this.continueAfterTaxConfirm(),
       contactHref: contact.href, contactLabel: contact.label,
       qrStyle: {
         width: '128px', height: '128px', flex: 'none', border: '1px solid var(--color-divider)',
